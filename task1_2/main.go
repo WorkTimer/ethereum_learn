@@ -15,15 +15,15 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// GetClient 从环境变量创建以太坊客户端连接
+// GetClient creates Ethereum client connection from environment variables
 func GetClient() (*ethclient.Client, error) {
-	// 加载 .env 文件
+	// Load .env file
 	err := godotenv.Load("../.env")
 	if err != nil {
 		return nil, fmt.Errorf("failed to load .env file: %v", err)
 	}
 
-	// 从环境变量中读取 Infura URL
+	// Read Infura URL from environment variables
 	infuraURL := os.Getenv("INFURA_URL")
 	if infuraURL == "" {
 		return nil, fmt.Errorf("INFURA_URL not found in .env file")
@@ -38,24 +38,24 @@ func GetClient() (*ethclient.Client, error) {
 	return client, nil
 }
 
-// GetPrivateKeyHex 从 .env 文件读取私钥
+// GetPrivateKeyHex reads private key from .env file
 func GetPrivateKeyHex() (string, error) {
-	// 加载 .env 文件
+	// Load .env file
 	err := godotenv.Load("../.env")
 	if err != nil {
 		return "", fmt.Errorf("failed to load .env file: %v", err)
 	}
 
-	// 从环境变量中读取私钥
+	// Read private key from environment variables
 	privateKey := os.Getenv("PRIVATE_KEY")
 	if privateKey == "" {
 		return "", fmt.Errorf("PRIVATE_KEY not found in .env file")
 	}
 
-	// 移除 0x 前缀（如果有的话）
+	// Remove 0x prefix if present
 	privateKey = strings.TrimPrefix(privateKey, "0x")
 
-	// 验证私钥格式
+	// Validate private key format
 	if len(privateKey) != 64 {
 		return "", fmt.Errorf("invalid private key length, expected 64 characters")
 	}
@@ -63,21 +63,21 @@ func GetPrivateKeyHex() (string, error) {
 	return privateKey, nil
 }
 
-// GetContractAddress 从.env文件读取合约地址
+// GetContractAddress reads contract address from .env file
 func GetContractAddress() (string, error) {
-	// 加载 .env 文件
+	// Load .env file
 	err := godotenv.Load("../.env")
 	if err != nil {
 		return "", fmt.Errorf("failed to load .env file: %v", err)
 	}
 
-	// 从环境变量中读取合约地址
+	// Read contract address from environment variables
 	contractAddress := os.Getenv("CONTRACT_ADDRESS")
 	if contractAddress == "" {
 		return "", fmt.Errorf("CONTRACT_ADDRESS not found in .env file")
 	}
 
-	// 验证地址格式
+	// Validate address format
 	if !common.IsHexAddress(contractAddress) {
 		return "", fmt.Errorf("invalid contract address format: %s", contractAddress)
 	}
@@ -85,22 +85,22 @@ func GetContractAddress() (string, error) {
 	return contractAddress, nil
 }
 
-// DeployCountContract 部署Count智能合约
+// DeployCountContract deploys Count smart contract
 func DeployCountContract(client *ethclient.Client, privKey *ecdsa.PrivateKey, fromAddress common.Address) (*Count, common.Address, error) {
-	// 获取链ID
+	// Get chain ID
 	chainID, err := client.NetworkID(context.Background())
 	if err != nil {
 		return nil, common.Address{}, fmt.Errorf("failed to get network ID: %v", err)
 	}
 	fmt.Printf("Chain ID: %d\n", chainID)
 
-	// 创建认证对象
+	// Create authentication object
 	auth, err := bind.NewKeyedTransactorWithChainID(privKey, chainID)
 	if err != nil {
 		return nil, common.Address{}, fmt.Errorf("failed to create transactor: %v", err)
 	}
 
-	// 设置gas价格
+	// Set gas price
 	gasPrice, err := client.SuggestGasPrice(context.Background())
 	if err != nil {
 		return nil, common.Address{}, fmt.Errorf("failed to get suggested gas price: %v", err)
@@ -108,11 +108,11 @@ func DeployCountContract(client *ethclient.Client, privKey *ecdsa.PrivateKey, fr
 	auth.GasPrice = gasPrice
 	fmt.Printf("Gas Price: %s\n", gasPrice.String())
 
-	// 设置gas限制
+	// Set gas limit
 	auth.GasLimit = 3000000 // 3M gas limit for contract deployment
 	fmt.Printf("Gas Limit: %d\n", auth.GasLimit)
 
-	// 设置nonce
+	// Set nonce
 	nonce, err := client.PendingNonceAt(context.Background(), fromAddress)
 	if err != nil {
 		return nil, common.Address{}, fmt.Errorf("failed to get pending nonce: %v", err)
@@ -122,20 +122,20 @@ func DeployCountContract(client *ethclient.Client, privKey *ecdsa.PrivateKey, fr
 
 	auth.Value = big.NewInt(0)
 
-	// 检查账户余额
+	// Check account balance
 	balance, err := client.BalanceAt(context.Background(), fromAddress, nil)
 	if err != nil {
 		return nil, common.Address{}, fmt.Errorf("failed to get account balance: %v", err)
 	}
 	fmt.Printf("Account balance: %s wei\n", balance.String())
 
-	// 检查是否有足够余额支付gas费用
+	// Check if there is sufficient balance to pay gas fees
 	gasCost := new(big.Int).Mul(gasPrice, big.NewInt(int64(auth.GasLimit)))
 	if balance.Cmp(gasCost) < 0 {
 		return nil, common.Address{}, fmt.Errorf("insufficient balance. Required: %s wei, Available: %s wei", gasCost.String(), balance.String())
 	}
 
-	// 部署合约
+	// Deploy contract
 	fmt.Println("Deploying Count contract...")
 	address, tx, instance, err := DeployCount(auth, client)
 	if err != nil {
@@ -145,7 +145,7 @@ func DeployCountContract(client *ethclient.Client, privKey *ecdsa.PrivateKey, fr
 	fmt.Printf("Contract deployed at address: %s\n", address.Hex())
 	fmt.Printf("Transaction hash: %s\n", tx.Hash().String())
 
-	// 等待交易确认
+	// Wait for transaction confirmation
 	fmt.Println("Waiting for transaction to be mined...")
 	receipt, err := bind.WaitMined(context.Background(), client, tx)
 	if err != nil {
@@ -160,16 +160,16 @@ func DeployCountContract(client *ethclient.Client, privKey *ecdsa.PrivateKey, fr
 	return instance, address, nil
 }
 
-// InteractWithCountContract 与Count合约交互
+// InteractWithCountContract interacts with Count contract
 func InteractWithCountContract(client *ethclient.Client, instance *Count, privKey *ecdsa.PrivateKey, fromAddress common.Address) error {
-	// 读取初始count值
+	// Read initial count value
 	count, err := instance.Count(&bind.CallOpts{})
 	if err != nil {
 		return fmt.Errorf("failed to read count: %v", err)
 	}
 	fmt.Printf("Initial count: %s\n", count.String())
 
-	// 创建认证对象用于increment交易
+	// Create authentication object for increment transaction
 	chainID, err := client.NetworkID(context.Background())
 	if err != nil {
 		return fmt.Errorf("failed to get network ID: %v", err)
@@ -180,7 +180,7 @@ func InteractWithCountContract(client *ethclient.Client, instance *Count, privKe
 		return fmt.Errorf("failed to create transactor: %v", err)
 	}
 
-	// 更新nonce用于increment交易
+	// Update nonce for increment transaction
 	nonce, err := client.PendingNonceAt(context.Background(), fromAddress)
 	if err != nil {
 		return fmt.Errorf("failed to get pending nonce for increment: %v", err)
@@ -188,14 +188,14 @@ func InteractWithCountContract(client *ethclient.Client, instance *Count, privKe
 	auth.Nonce = big.NewInt(int64(nonce))
 	fmt.Printf("Updated nonce for increment: %d\n", nonce)
 
-	// 设置gas价格
+	// Set gas price
 	gasPrice, err := client.SuggestGasPrice(context.Background())
 	if err != nil {
 		return fmt.Errorf("failed to get suggested gas price: %v", err)
 	}
 	auth.GasPrice = gasPrice
 
-	// 调用increment函数
+	// Call increment function
 	fmt.Println("Calling increment function...")
 	tx, err := instance.Increment(auth)
 	if err != nil {
@@ -204,7 +204,7 @@ func InteractWithCountContract(client *ethclient.Client, instance *Count, privKe
 
 	fmt.Printf("Increment transaction hash: %s\n", tx.Hash().String())
 
-	// 等待increment交易确认
+	// Wait for increment transaction confirmation
 	fmt.Println("Waiting for increment transaction to be mined...")
 	receipt, err := bind.WaitMined(context.Background(), client, tx)
 	if err != nil {
@@ -215,7 +215,7 @@ func InteractWithCountContract(client *ethclient.Client, instance *Count, privKe
 		return fmt.Errorf("increment transaction failed")
 	}
 
-	// 再次读取count值
+	// Read count value again
 	count, err = instance.Count(&bind.CallOpts{})
 	if err != nil {
 		return fmt.Errorf("failed to read count after increment: %v", err)
@@ -226,7 +226,7 @@ func InteractWithCountContract(client *ethclient.Client, instance *Count, privKe
 }
 
 func main() {
-	// 创建客户端连接
+	// Create client connection
 	client, err := GetClient()
 	if err != nil {
 		fmt.Printf("Error creating client: %v\n", err)
@@ -234,21 +234,21 @@ func main() {
 	}
 	defer client.Close()
 
-	// 获取私钥
+	// Get private key
 	privateKeyHex, err := GetPrivateKeyHex()
 	if err != nil {
 		fmt.Printf("Error reading private key: %v\n", err)
 		return
 	}
 
-	// 解析私钥
+	// Parse private key
 	privKey, err := crypto.HexToECDSA(privateKeyHex)
 	if err != nil {
 		fmt.Printf("Failed to convert private key to ECDSA: %v\n", err)
 		return
 	}
 
-	// 获取公钥和地址
+	// Get public key and address
 	pubKey := privKey.Public()
 	pubKeyECDSA, ok := pubKey.(*ecdsa.PublicKey)
 	if !ok {
@@ -261,10 +261,10 @@ func main() {
 	var instance *Count
 	var contractAddress common.Address
 
-	// 尝试从.env文件读取已部署的合约地址
+	// Try to read deployed contract address from .env file
 	contractAddressStr, err := GetContractAddress()
 	if err != nil {
-		// 如果没有配置合约地址，则部署新合约
+		// If no contract address is configured, deploy a new contract
 		fmt.Println("No existing contract address found, deploying new contract...")
 		instance, contractAddress, err = DeployCountContract(client, privKey, fromAddress)
 		if err != nil {
@@ -274,11 +274,11 @@ func main() {
 		fmt.Printf("New contract deployed at: %s\n", contractAddress.Hex())
 		fmt.Println("Please add this address to your .env file as CONTRACT_ADDRESS for future use.")
 	} else {
-		// 使用已部署的合约
+		// Use existing deployed contract
 		fmt.Printf("Using existing contract at: %s\n", contractAddressStr)
 		contractAddress = common.HexToAddress(contractAddressStr)
 
-		// 创建合约实例
+		// Create contract instance
 		instance, err = NewCount(contractAddress, client)
 		if err != nil {
 			fmt.Printf("Failed to create contract instance: %v\n", err)
@@ -286,7 +286,7 @@ func main() {
 		}
 	}
 
-	// 与合约交互
+	// Interact with contract
 	err = InteractWithCountContract(client, instance, privKey, fromAddress)
 	if err != nil {
 		fmt.Printf("Failed to interact with contract: %v\n", err)

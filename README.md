@@ -1,3 +1,4 @@
+
 # Ethereum 学习项目
 
 这个项目包含了使用Go语言与以太坊区块链交互的完整示例，涵盖了智能合约开发、部署和交互的全过程。
@@ -6,19 +7,17 @@
 
 ```
 ethereum_learn/
-├── go-etherreum-learn/
-│   ├── task1_1/          # 基础以太坊交互示例
-│   │   ├── main.go       # 区块信息查询和交易发送
-│   │   └── go.mod        # Go模块文件
-│   └── task1_2/          # 智能合约开发示例
-│       ├── count.sol     # Solidity智能合约源码
-│       ├── Count.abi     # 合约ABI文件
-│       ├── Count.bin     # 合约字节码文件
-│       ├── count.go      # 自动生成的Go客户端
-│       ├── main.go       # 合约部署和交互示例
-│       ├── go.mod        # Go模块文件
-│       └── README.md     # 详细使用说明
-└── README.md             # 项目总览（本文件）
+  ├── task1_1/          # 基础以太坊交互示例
+  │   ├── main.go       # 区块信息查询和交易发送
+  │   └── go.mod        # Go模块文件
+  └── task1_2/          # 智能合约开发示例
+      ├── count.sol     # Solidity智能合约源码
+      ├── Count.abi     # 合约ABI文件
+      ├── Count.bin     # 合约字节码文件
+      ├── count.go      # 自动生成的Go客户端
+      ├── main.go       # 合约部署和交互示例
+      ├── go.mod        # Go模块文件
+      └── README.md     # 详细使用说明
 ```
 
 ## 功能特性

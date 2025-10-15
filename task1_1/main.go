@@ -62,7 +62,7 @@ func SendTransaction(client *ethclient.Client, privateKeyHex string) {
 	fmt.Printf("To Address: %s\n", toAddress.Hex())
 	amount := big.NewInt(1_000_000_000_000_000_000) // 1 ETH
 	ethAmount := new(big.Float).SetInt(amount)
-	ethAmount.Quo(ethAmount, big.NewFloat(1e18)) // 转换为ETH单位
+	ethAmount.Quo(ethAmount, big.NewFloat(1e18)) // Convert to ETH unit
 	fmt.Printf("Amount: %s ETH\n", ethAmount.Text('f', 6))
 	gasLimit, err := client.EstimateGas(context.Background(), ethereum.CallMsg{
 		From:  fromAddress,
